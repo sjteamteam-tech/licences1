@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบคีย์ข้อมูลใบประกอบวิชาชีพ — HR โรงพยาบาลค้อวัง</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue-dark:   #0d3b6e;
+      --blue-mid:    #1565c0;
+      --blue-light:  #1976d2;
+      --blue-soft:   #e3f0fb;
+      --blue-border: #90caf9;
+      --gray-bg:     #f4f6f9;
+      --gray-card:   #ffffff;
+      --gray-border: #d0d7e2;
+      --gray-text:   #4a5568;
+      --gray-label:  #6b7280;
+      --red-bg:      #fff0f0;
+      --red-text:    #c0392b;
+      --red-border:  #f5c6c6;
+      --yellow-bg:   #fffbea;
+      --yellow-text: #b7770d;
+      --yellow-border:#ffe082;
+      --green-bg:    #f0faf4;
+      --green-text:  #1b6b3a;
+      --green-border:#a8d5b5;
+    }
+
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background: var(--gray-bg);
+      color: #1a202c;
+      font-size: 15px;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue-mid) 100%);
+      color: #fff;
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      height: 68px;
+      box-shadow: 0 2px 8px rgba(13,59,110,.35);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-icon {
+      width: 40px; height: 40px;
+      background: rgba(255,255,255,.15);
+      border-radius: 10px;
+      display: grid; place-items: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .header-title { line-height: 1.25; }
+    .header-title h1 { font-size: 17px; font-weight: 700; letter-spacing: .3px; }
+    .header-title p  { font-size: 13px; opacity: .8; font-weight: 300; }
+    .header-badge {
+      margin-left: auto;
+      background: rgba(255,255,255,.18);
+      border: 1px solid rgba(255,255,255,.3);
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    /* ── Layout ── */
+    main { max-width: 1280px; margin: 0 auto; padding: 28px 24px 60px; }
+
+    /* ── Section label ── */
+    .section-label {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 14px; font-weight: 600; color: var(--blue-dark);
+      text-transform: uppercase; letter-spacing: .6px;
+      margin-bottom: 14px;
+    }
+    .section-label::after {
+      content: ''; flex: 1; height: 1px; background: var(--blue-border);
+    }
+    .section-label span.icon {
+      width: 28px; height: 28px;
+      background: var(--blue-soft);
+      border-radius: 7px;
+      display: grid; place-items: center;
+      font-size: 14px;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--gray-card);
+      border: 1px solid var(--gray-border);
+      border-radius: 14px;
+      padding: 28px 32px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.06);
+      margin-bottom: 28px;
+    }
+
+    /* ── Form Grid ── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 18px 22px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.span-2 { grid-column: span 2; }
+
+    label {
+      font-size: 13px; font-weight: 600; color: var(--gray-label);
+      display: flex; align-items: center; gap: 5px;
+    }
+    label .req { color: #e53e3e; font-size: 11px; }
+
+    input[type="text"], input[type="date"], select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--gray-border);
+      border-radius: 8px;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 15px;
+      color: #1a202c;
+      background: #fff;
+      transition: border .2s, box-shadow .2s;
+      outline: none;
+    }
+    input[type="text"]:focus, input[type="date"]:focus, select:focus {
+      border-color: var(--blue-light);
+      box-shadow: 0 0 0 3px rgba(25,118,210,.15);
+    }
+    select { cursor: pointer; }
+
+    /* ── File Upload ── */
+    .upload-zone {
+      border: 2px dashed var(--blue-border);
+      border-radius: 10px;
+      background: var(--blue-soft);
+      padding: 18px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      position: relative;
+    }
+    .upload-zone:hover { border-color: var(--blue-light); background: #d6eaf8; }
+    .upload-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .upload-zone p { font-size: 13px; color: var(--blue-mid); font-weight: 600; margin-top: 6px; }
+    .upload-zone small { color: var(--gray-label); font-size: 12px; }
+
+    #preview-wrap {
+      margin-top: 14px;
+      display: none;
+      align-items: flex-start;
+      gap: 12px;
+      background: #f9fbfd;
+      border: 1px solid var(--blue-border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    #preview-wrap img {
+      width: 70px; height: 70px;
+      object-fit: cover;
+      border-radius: 7px;
+      border: 1px solid var(--gray-border);
+      flex-shrink: 0;
+    }
+    .preview-meta { font-size: 13px; line-height: 1.6; color: var(--gray-text); }
+    .preview-meta strong { color: var(--blue-dark); }
+
+    /* ── Buttons ── */
+    .btn-row {
+      display: flex; gap: 12px; justify-content: flex-end;
+      margin-top: 22px; padding-top: 18px;
+      border-top: 1px solid var(--gray-border);
+    }
+    .btn {
+      padding: 9px 22px;
+      border-radius: 8px;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 14px; font-weight: 600;
+      cursor: pointer;
+      border: none;
+      display: inline-flex; align-items: center; gap: 7px;
+      transition: filter .15s, transform .1s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--blue-light); color: #fff;
+      box-shadow: 0 2px 6px rgba(25,118,210,.4);
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-ghost {
+      background: var(--gray-bg); color: var(--gray-text);
+      border: 1px solid var(--gray-border);
+    }
+    .btn-ghost:hover { background: #e8ecf0; }
+    .btn-sm { padding: 5px 12px; font-size: 13px; border-radius: 6px; }
+    .btn-view { background: var(--blue-soft); color: var(--blue-dark); border: 1px solid var(--blue-border); }
+    .btn-view:hover { background: var(--blue-border); }
+    .btn-alert { background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; }
+    .btn-alert:hover { background: #ffe0b2; }
+    .btn-del { background: #fff0f0; color: var(--red-text); border: 1px solid var(--red-border); }
+    .btn-del:hover { background: var(--red-border); }
+
+    /* ── Stats bar ── */
+    .stats-bar {
+      display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 22px;
+    }
+    .stat-chip {
+      flex: 1; min-width: 140px;
+      background: #fff;
+      border: 1px solid var(--gray-border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex; flex-direction: column; gap: 4px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.05);
+    }
+    .stat-chip .stat-val { font-size: 26px; font-weight: 700; line-height: 1; }
+    .stat-chip .stat-lbl { font-size: 12px; color: var(--gray-label); font-weight: 500; }
+    .stat-chip.c-all   .stat-val { color: var(--blue-mid); }
+    .stat-chip.c-red   .stat-val { color: var(--red-text); }
+    .stat-chip.c-yellow .stat-val { color: var(--yellow-text); }
+    .stat-chip.c-green  .stat-val { color: var(--green-text); }
+
+    /* ── Search / Filter bar ── */
+    .filter-bar {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+      margin-bottom: 16px;
+    }
+    .filter-bar input[type="text"] { width: 240px; }
+    .filter-bar select             { width: 180px; }
+
+    /* ── Table ── */
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--gray-border); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 900px; }
+    thead tr { background: var(--blue-dark); }
+    thead th {
+      color: #fff; font-weight: 600; font-size: 13px;
+      padding: 11px 14px; text-align: left; white-space: nowrap;
+      letter-spacing: .3px;
+    }
+    tbody tr { border-bottom: 1px solid #eef1f6; transition: background .12s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--blue-soft); }
+    tbody td { padding: 11px 14px; vertical-align: middle; }
+
+    /* ── Status badges ── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 20px;
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .badge::before { content: '●'; font-size: 8px; }
+    .badge-red    { background: var(--red-bg);    color: var(--red-text);    border: 1px solid var(--red-border); }
+    .badge-yellow { background: var(--yellow-bg); color: var(--yellow-text); border: 1px solid var(--yellow-border); }
+    .badge-green  { background: var(--green-bg);  color: var(--green-text);  border: 1px solid var(--green-border); }
+
+    .days-cell { font-weight: 700; }
+    .days-red    { color: var(--red-text); }
+    .days-yellow { color: var(--yellow-text); }
+    .days-green  { color: var(--green-text); }
+
+    .action-cell { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* ── Empty state ── */
+    #empty-row td {
+      text-align: center; padding: 40px; color: var(--gray-label);
+      font-size: 14px;
+    }
+
+    /* ── Modal ── */
+    .modal-bg {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.5); backdrop-filter: blur(3px);
+      z-index: 200; align-items: center; justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 16px;
+      padding: 28px 32px; max-width: 460px; width: 90%;
+      box-shadow: 0 20px 60px rgba(0,0,0,.25);
+      position: relative;
+    }
+    .modal-box h2 { font-size: 17px; color: var(--blue-dark); margin-bottom: 16px; font-weight: 700; }
+    .modal-box img {
+      width: 100%; max-height: 340px; object-fit: contain;
+      border-radius: 10px; border: 1px solid var(--gray-border);
+    }
+    .modal-close {
+      position: absolute; top: 14px; right: 18px;
+      background: none; border: none; font-size: 22px;
+      cursor: pointer; color: var(--gray-label);
+    }
+    .modal-close:hover { color: #000; }
+
+    /* ── Alert modal ── */
+    #alert-modal .modal-box { max-width: 400px; }
+    .alert-info { background: #fff3e0; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; font-size: 14px; line-height: 1.7; }
+    .alert-info strong { color: #e65100; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(60px);
+      background: #1b2a3b; color: #fff;
+      padding: 11px 22px; border-radius: 30px;
+      font-size: 14px; font-weight: 500;
+      box-shadow: 0 4px 16px rgba(0,0,0,.3);
+      transition: transform .3s ease, opacity .3s ease;
+      opacity: 0; pointer-events: none; z-index: 300;
+      white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    @media (max-width: 640px) {
+      main { padding: 16px 12px 40px; }
+      .card { padding: 18px 16px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-group.span-2 { grid-column: span 1; }
+      header { padding: 0 16px; }
+      .header-badge { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════ HEADER ════════════════════════ -->
+<header>
+  <div class="header-icon">🏥</div>
+  <div class="header-title">
+    <h1>ระบบคีย์ข้อมูลและแจ้งเตือนใบประกอบวิชาชีพ</h1>
+    <p>งาน HR — โรงพยาบาลค้อวัง</p>
+  </div>
+  <div class="header-badge" id="today-label">📅 —</div>
+</header>
+
+<main>
+
+  <!-- ════════════════════════ FORM ════════════════════════ -->
+  <div class="section-label"><span class="icon">📝</span> บันทึกข้อมูลใบประกอบวิชาชีพ</div>
+
+  <div class="card">
+    <div class="form-grid" id="input-form">
+
+      <!-- ชื่อ-นามสกุล -->
+      <div class="form-group span-2">
+        <label>ชื่อ-นามสกุล <span class="req">*</span></label>
+        <input type="text" id="f-name" placeholder="เช่น นางสาวสมใจ ใจดี" />
+      </div>
+
+      <!-- ประเภทวิชาชีพ -->
+      <div class="form-group">
+        <label>ประเภทวิชาชีพ <span class="req">*</span></label>
+        <select id="f-type">
+          <option value="">-- เลือกประเภท --</option>
+          <option>แพทย์</option>
+          <option>ทันตแพทย์</option>
+          <option>เภสัชกร</option>
+          <option>พยาบาลวิชาชีพ</option>
+          <option>นักกายภาพบำบัด</option>
+          <option>นักเทคนิคการแพทย์</option>
+          <option>นักรังสีการแพทย์</option>
+          <option>นักโภชนาการ</option>
+          <option>นักสาธารณสุข</option>
+          <option>ผู้ช่วยพยาบาล</option>
+          <option>อื่นๆ</option>
+        </select>
+      </div>
+
+      <!-- เลขที่ใบประกอบ -->
+      <div class="form-group">
+        <label>เลขที่ใบประกอบวิชาชีพ <span class="req">*</span></label>
+        <input type="text" id="f-licno" placeholder="เช่น ว.12345" />
+      </div>
+
+      <!-- วันหมดอายุ -->
+      <div class="form-group">
+        <label>วันหมดอายุ <span class="req">*</span></label>
+        <input type="date" id="f-expiry" />
+      </div>
+
+      <!-- Upload -->
+      <div class="form-group span-2">
+        <label>แนบภาพถ่ายใบประกอบวิชาชีพ</label>
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" id="f-file" accept="image/*" />
+          <div style="font-size:30px;">📎</div>
+          <p>คลิกหรือลากไฟล์มาวางที่นี่</p>
+          <small>รองรับ JPG, PNG, PDF (ขนาดไม่เกิน 5 MB)</small>
+        </div>
+
+        <!-- Preview -->
+        <div id="preview-wrap">
+          <img id="preview-img" src="" alt="ตัวอย่างรูป" />
+          <div class="preview-meta">
+            <strong>ไฟล์ที่เลือก:</strong><br />
+            <span id="preview-filename">—</span><br />
+            <span id="preview-size">—</span>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /form-grid -->
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="clearForm()">🔄 ล้างข้อมูล</button>
+      <button class="btn btn-primary" onclick="saveRecord()">💾 บันทึกข้อมูล</button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════ TABLE ════════════════════════ -->
+  <div class="section-label"><span class="icon">📋</span> รายการใบประกอบวิชาชีพทั้งหมด</div>
+
+  <!-- Stats -->
+  <div class="stats-bar" id="stats-bar">
+    <div class="stat-chip c-all">  <span class="stat-val" id="s-all">0</span>   <span class="stat-lbl">ทั้งหมด (ราย)</span></div>
+    <div class="stat-chip c-red">  <span class="stat-val" id="s-red">0</span>   <span class="stat-lbl">วิกฤต / หมดอายุ</span></div>
+    <div class="stat-chip c-yellow"><span class="stat-val" id="s-yellow">0</span><span class="stat-lbl">เฝ้าระวัง (&lt;90 วัน)</span></div>
+    <div class="stat-chip c-green"> <span class="stat-val" id="s-green">0</span> <span class="stat-lbl">ปกติ</span></div>
+  </div>
+
+  <!-- Filter -->
+  <div class="filter-bar">
+    <input type="text" id="search-input" placeholder="🔍 ค้นหาชื่อ / เลขใบประกอบ..." oninput="renderTable()" />
+    <select id="filter-type" onchange="renderTable()">
+      <option value="">— ทุกประเภทวิชาชีพ —</option>
+      <option>แพทย์</option>
+      <option>ทันตแพทย์</option>
+      <option>เภสัชกร</option>
+      <option>พยาบาลวิชาชีพ</option>
+      <option>นักกายภาพบำบัด</option>
+      <option>นักเทคนิคการแพทย์</option>
+      <option>นักรังสีการแพทย์</option>
+      <option>นักโภชนาการ</option>
+      <option>นักสาธารณสุข</option>
+      <option>ผู้ช่วยพยาบาล</option>
+      <option>อื่นๆ</option>
+    </select>
+    <select id="filter-status" onchange="renderTable()">
+      <option value="">— ทุกสถานะ —</option>
+      <option value="red">วิกฤต</option>
+      <option value="yellow">เฝ้าระวัง</option>
+      <option value="green">ปกติ</option>
+    </select>
+  </div>
+
+  <div class="card" style="padding:0; overflow:hidden;">
+    <div class="table-wrap">
+      <table id="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>ชื่อ-นามสกุล</th>
+            <th>ประเภทวิชาชีพ</th>
+            <th>เลขที่ใบประกอบ</th>
+            <th>วันหมดอายุ</th>
+            <th>วันคงเหลือ</th>
+            <th>สถานะ</th>
+            <th>การดำเนินการ</th>
+          </tr>
+        </thead>
+        <tbody id="table-body">
+          <tr id="empty-row">
+            <td colspan="8">
+              <div style="font-size:36px; margin-bottom:8px;">📂</div>
+              ยังไม่มีข้อมูล — กรุณากรอกฟอร์มด้านบนและกด "บันทึกข้อมูล"
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<!-- ════════════════════════ MODAL: ดูรูป ════════════════════════ -->
+<div class="modal-bg" id="img-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('img-modal')">✕</button>
+    <h2 id="img-modal-title">ใบประกอบวิชาชีพ</h2>
+    <img id="img-modal-img" src="" alt="ใบประกอบ" />
+    <div style="margin-top:14px; font-size:13px; color:var(--gray-label);" id="img-modal-meta"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════ MODAL: แจ้งเตือน ════════════════════════ -->
+<div class="modal-bg" id="alert-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal('alert-modal')">✕</button>
+    <h2>📣 ข้อความแจ้งเตือน</h2>
+    <div class="alert-info" id="alert-content"></div>
+    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:4px;">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('alert-modal')">ปิด</button>
+      <button class="btn btn-primary btn-sm" onclick="copyAlert()">📋 คัดลอกข้อความ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════ MODAL: บันทึกสำเร็จ ════════════════════════ -->
+<div class="modal-bg" id="success-modal">
+  <div class="modal-box" style="max-width:380px; text-align:center;">
+    <div style="font-size:52px; margin-bottom:10px;">✅</div>
+    <h2 style="color:var(--green-text); margin-bottom:10px;">บันทึกข้อมูลสำเร็จ</h2>
+    <p style="font-size:15px; color:var(--gray-text); margin-bottom:6px;">
+      บันทึกข้อมูลของ <strong id="success-name"></strong> เรียบร้อยแล้ว
+    </p>
+    <p style="font-size:13px; color:var(--gray-label);">
+      เลขอ้างอิง: <code style="background:var(--gray-bg); padding:2px 8px; border-radius:5px; font-size:13px;" id="success-ref"></code>
+    </p>
+    <button class="btn btn-primary" style="margin-top:18px; width:100%;" onclick="closeModal('success-modal')">ตกลง</button>
+  </div>
+</div>
+
+<!-- ════════════════════════ MODAL: error ════════════════════════ -->
+<div class="modal-bg" id="error-modal">
+  <div class="modal-box" style="max-width:380px; text-align:center;">
+    <div style="font-size:52px; margin-bottom:10px;">❌</div>
+    <h2 style="color:var(--red-text); margin-bottom:10px;">บันทึกไม่สำเร็จ</h2>
+    <p style="font-size:14px; color:var(--gray-text); margin-bottom:6px;">เกิดข้อผิดพลาดจาก Supabase:</p>
+    <p style="font-size:13px; background:var(--red-bg); color:var(--red-text); border:1px solid var(--red-border); border-radius:8px; padding:10px 14px; text-align:left;" id="error-msg"></p>
+    <button class="btn btn-ghost" style="margin-top:18px; width:100%;" onclick="closeModal('error-modal')">ปิด</button>
+  </div>
+</div>
+
+<!-- ════════════════════════ TOAST ════════════════════════ -->
+<div id="toast"></div>
+
+<script>
+/* ──────────────────── Supabase client ──────────────────── */
+const { createClient } = supabase;
+const sb = createClient(
+  'https://pwsnathraktnfouscenx.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB3c25hdGhyYWt0bmZvdXNjZW54Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIwMDkxMDIsImV4cCI6MjA5NzU4NTEwMn0.DpWuSPAPKFOkZj7Q_9wzO_J6Gzjvs2CULJSRYnqiHL8'
+);
+
+/* ──────────────────── Data store ──────────────────── */
+let records = [];
+let alertText = '';
+
+/* ──────────────────── Today label ──────────────────── */
+(function initDate() {
+  const d = new Date();
+  const opts = { weekday:'long', year:'numeric', month:'long', day:'numeric' };
+  document.getElementById('today-label').textContent =
+    '📅 ' + d.toLocaleDateString('th-TH', opts);
+})();
+
+/* ──────────────────── File preview ──────────────────── */
+document.getElementById('f-file').addEventListener('change', function () {
+  const file = this.files[0];
+  if (!file) return;
+  const wrap = document.getElementById('preview-wrap');
+  const img  = document.getElementById('preview-img');
+  const fn   = document.getElementById('preview-filename');
+  const fs   = document.getElementById('preview-size');
+
+  if (file.type.startsWith('image/')) {
+    const reader = new FileReader();
+    reader.onload = e => { img.src = e.target.result; };
+    reader.readAsDataURL(file);
+  } else {
+    img.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><text y="48" font-size="48">📄</text></svg>';
+  }
+  fn.textContent = file.name;
+  fs.textContent = (file.size / 1024).toFixed(1) + ' KB';
+  wrap.style.display = 'flex';
+});
+
+/* ──────────────────── Helpers ──────────────────── */
+function daysLeft(expiryStr) {
+  const today  = new Date(); today.setHours(0,0,0,0);
+  const expiry = new Date(expiryStr);
+  return Math.round((expiry - today) / 86400000);
+}
+
+function statusInfo(days) {
+  if (days < 0)   return { cls:'red',    badge:'badge-red',    label:'วิกฤต: เสี่ยงระงับงบ พ.ต.ส.' };
+  if (days < 90)  return { cls:'yellow', badge:'badge-yellow', label:'เฝ้าระวัง' };
+  return               { cls:'green',  badge:'badge-green',  label:'ปกติ' };
+}
+
+function fmtDate(str) {
+  if (!str) return '—';
+  const [y, m, d] = str.split('-');
+  return `${d}/${m}/${+y + 543}`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+/* ──────────────────── Save → Supabase ──────────────────── */
+async function saveRecord() {
+  const name   = document.getElementById('f-name').value.trim();
+  const type   = document.getElementById('f-type').value;
+  const licno  = document.getElementById('f-licno').value.trim();
+  const expiry = document.getElementById('f-expiry').value;
+  const notes  = document.getElementById('f-notes') ? document.getElementById('f-notes').value.trim() : null;
+
+  if (!name || !type || !licno || !expiry) {
+    showToast('⚠️ กรุณากรอกข้อมูลที่มีเครื่องหมาย * ให้ครบถ้วน');
+    return;
+  }
+
+  const saveBtn = document.querySelector('[onclick="saveRecord()"]');
+  saveBtn.disabled = true;
+  saveBtn.textContent = '⏳ กำลังบันทึก...';
+
+  const payload = {
+    full_name:       name,
+    profession_type: type,
+    license_number:  licno,
+    expiry_date:     expiry,
+    status:          'booked',
+    notes:           notes || null,
+  };
+
+  const { data, error } = await sb
+    .from('reservations')
+    .insert(payload)
+    .select()
+    .single();
+
+  saveBtn.disabled = false;
+  saveBtn.innerHTML = '💾 บันทึกข้อมูล';
+
+  if (error) {
+    showErrorModal(error.message);
+    return;
+  }
+
+  const ref = data.id ? String(data.id).slice(0, 8).toUpperCase() : '—';
+  showSuccessModal(name, ref);
+  clearForm();
+  await loadRecords();
+}
+
+/* ──────────────────── Clear form ──────────────────── */
+function clearForm() {
+  document.getElementById('f-name').value   = '';
+  document.getElementById('f-type').value   = '';
+  document.getElementById('f-licno').value  = '';
+  document.getElementById('f-expiry').value = '';
+  document.getElementById('f-file').value   = '';
+  document.getElementById('preview-wrap').style.display = 'none';
+  document.getElementById('preview-img').src = '';
+}
+
+/* ──────────────────── Render table ──────────────────── */
+function renderTable() {
+  const searchVal = document.getElementById('search-input').value.toLowerCase();
+  const typeVal   = document.getElementById('filter-type').value;
+  const statusVal = document.getElementById('filter-status').value;
+
+  let filtered = records.filter(r => {
+    const matchSearch = r.name.toLowerCase().includes(searchVal) || r.licno.toLowerCase().includes(searchVal);
+    const matchType   = !typeVal || r.type === typeVal;
+    const days = daysLeft(r.expiry);
+    const info = statusInfo(days);
+    const matchStatus = !statusVal || info.cls === statusVal;
+    return matchSearch && matchType && matchStatus;
+  });
+
+  const tbody = document.getElementById('table-body');
+  tbody.innerHTML = '';
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr id="empty-row"><td colspan="8">
+      <div style="font-size:36px;margin-bottom:8px;">🔍</div>
+      ${records.length === 0 ? 'ยังไม่มีข้อมูล — กรุณากรอกฟอร์มด้านบนและกด "บันทึกข้อมูล"' : 'ไม่พบข้อมูลที่ตรงกับเงื่อนไขการค้นหา'}
+    </td></tr>`;
+    updateStats();
+    return;
+  }
+
+  filtered.forEach((r, i) => {
+    const days = daysLeft(r.expiry);
+    const info = statusInfo(days);
+    const daysText = days < 0 ? `เกินมา ${Math.abs(days)} วัน` : `${days} วัน`;
+    const daysClass = `days-${info.cls}`;
+
+    const viewBtn = r.imgSrc
+      ? `<button class="btn btn-sm btn-view" onclick="viewImg(${r.id})">🖼 ดูรูปใบประกอบ</button>`
+      : `<button class="btn btn-sm btn-view" disabled style="opacity:.45;cursor:not-allowed;">🖼 ไม่มีภาพ</button>`;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${i + 1}</td>
+      <td style="font-weight:600;">${r.name}</td>
+      <td>${r.type}</td>
+      <td style="font-family:monospace;">${r.licno}</td>
+      <td>${fmtDate(r.expiry)}</td>
+      <td class="days-cell ${daysClass}">${daysText}</td>
+      <td><span class="badge ${info.badge}">${info.label}</span></td>
+      <td>
+        <div class="action-cell">
+          ${viewBtn}
+          <button class="btn btn-sm btn-alert" onclick="showAlert(${r.id})">🔔 แจ้งเตือน</button>
+          <button class="btn btn-sm btn-del" onclick="deleteRecord(${r.id})">🗑</button>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  updateStats();
+}
+
+/* ──────────────────── Stats ──────────────────── */
+function updateStats() {
+  const all = records.length;
+  let red = 0, yellow = 0, green = 0;
+  records.forEach(r => {
+    const d = daysLeft(r.expiry);
+    if (d < 0)       red++;
+    else if (d < 90) yellow++;
+    else             green++;
+  });
+  document.getElementById('s-all').textContent    = all;
+  document.getElementById('s-red').textContent    = red;
+  document.getElementById('s-yellow').textContent = yellow;
+  document.getElementById('s-green').textContent  = green;
+}
+
+/* ──────────────────── View image ──────────────────── */
+function viewImg(id) {
+  const r = records.find(x => x.id === id);
+  if (!r || !r.imgSrc) return;
+  document.getElementById('img-modal-title').textContent = `ใบประกอบวิชาชีพ — ${r.name}`;
+  document.getElementById('img-modal-img').src = r.imgSrc;
+  document.getElementById('img-modal-meta').textContent =
+    `ประเภท: ${r.type}  |  เลขที่: ${r.licno}  |  หมดอายุ: ${fmtDate(r.expiry)}`;
+  document.getElementById('img-modal').classList.add('open');
+}
+
+/* ──────────────────── Alert modal ──────────────────── */
+function showAlert(id) {
+  const r = records.find(x => x.id === id);
+  if (!r) return;
+  const days = daysLeft(r.expiry);
+  const info = statusInfo(days);
+  const daysText = days < 0
+    ? `หมดอายุไปแล้ว ${Math.abs(days)} วัน`
+    : `เหลืออีก ${days} วัน`;
+
+  alertText = `[แจ้งเตือนใบประกอบวิชาชีพ — โรงพยาบาลค้อวัง]\n` +
+    `ชื่อ: ${r.name}\nประเภท: ${r.type}\nเลขที่: ${r.licno}\n` +
+    `วันหมดอายุ: ${fmtDate(r.expiry)} (${daysText})\nสถานะ: ${info.label}`;
+
+  document.getElementById('alert-content').innerHTML =
+    `<strong>📋 ข้อมูลบุคลากร</strong><br/>
+    ชื่อ: ${r.name}<br/>
+    ประเภทวิชาชีพ: ${r.type}<br/>
+    เลขที่ใบประกอบ: ${r.licno}<br/>
+    วันหมดอายุ: <strong>${fmtDate(r.expiry)}</strong><br/>
+    ระยะเวลา: <strong>${daysText}</strong><br/>
+    สถานะ: <strong>${info.label}</strong>`;
+
+  document.getElementById('alert-modal').classList.add('open');
+}
+
+function copyAlert() {
+  navigator.clipboard.writeText(alertText)
+    .then(() => { showToast('📋 คัดลอกข้อความแล้ว'); closeModal('alert-modal'); })
+    .catch(() => showToast('⚠️ ไม่สามารถคัดลอกได้ กรุณาลองใหม่'));
+}
+
+/* ──────────────────── Delete ──────────────────── */
+function deleteRecord(id) {
+  if (!confirm('ยืนยันการลบรายการนี้?')) return;
+  records = records.filter(r => r.id !== id);
+  renderTable();
+  showToast('🗑 ลบรายการเรียบร้อยแล้ว');
+}
+
+/* ──────────────────── Close modal on backdrop click ──────────────────── */
+document.querySelectorAll('.modal-bg').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+/* ──────────────────── Load from Supabase ──────────────────── */
+async function loadRecords() {
+  const { data, error } = await sb
+    .from('reservations')
+    .select('*')
+    .order('expiry_date', { ascending: true });
+
+  if (error) { showToast('⚠️ โหลดข้อมูลไม่สำเร็จ: ' + error.message); return; }
+
+  records = (data || []).map(r => ({
+    id:     r.id,
+    name:   r.full_name,
+    type:   r.profession_type,
+    licno:  r.license_number,
+    expiry: r.expiry_date,
+    imgSrc: r.image_url || null,
+  }));
+  renderTable();
+}
+
+/* ──────────────────── Success modal ──────────────────── */
+function showSuccessModal(name, ref) {
+  document.getElementById('success-name').textContent = name;
+  document.getElementById('success-ref').textContent  = ref;
+  document.getElementById('success-modal').classList.add('open');
+}
+
+/* ──────────────────── Error modal ──────────────────── */
+function showErrorModal(msg) {
+  document.getElementById('error-msg').textContent = msg;
+  document.getElementById('error-modal').classList.add('open');
+}
+
+loadRecords();
+</script>
+</body>
+</html>
